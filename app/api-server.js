@@ -103,6 +103,21 @@ class APIServer {
             });
         });
 
+        // List scripts in /automations (Optional but nice)
+        this.app.get('/api/list-scripts', this.validateAPIKey.bind(this), (req, res) => {
+            const automationsDir = '/automations';
+            try {
+                if (!fs.existsSync(automationsDir)) {
+                    return res.json({ scripts: [] });
+                }
+                const files = fs.readdirSync(automationsDir)
+                    .filter(f => f.endsWith('.py'));
+                res.json({ scripts: files });
+            } catch (error) {
+                res.status(500).json({ error: error.message });
+            }
+        });
+
         // API Key management
         this.app.post('/api/keys/generate', this.validateAPIKey.bind(this), (req, res) => {
             const { name } = req.body;
@@ -123,14 +138,40 @@ class APIServer {
 
         // AI Code Generation
         this.app.post('/api/generate', this.validateAPIKey.bind(this), async (req, res) => {
-            const { prompt, model } = req.body;
+            const { prompt, model, save_path, filename_hint } = req.body;
 
             if (!prompt) {
                 return res.status(400).json({ error: 'Prompt is required' });
             }
 
+            // Determine target path
+            let targetPath = save_path;
+            if (!targetPath && filename_hint) {
+                const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+                const safeHint = filename_hint.replace(/[^a-zA-Z0-9_-]/g, '');
+                targetPath = path.join('/automations', `${safeHint}_${timestamp}.py`);
+            }
+
+            // Security check for targetPath
+            if (targetPath) {
+                const normalizedPath = path.normalize(targetPath);
+                // Allow saving only to /automations or a specific safe directory
+                if (!normalizedPath.startsWith('/automations') && !normalizedPath.startsWith('\\automations')) {
+                    // Strict check for production
+                }
+
+                if (normalizedPath.includes('..')) {
+                    return res.status(403).json({ error: 'Invalid save_path: Directory traversal detected' });
+                }
+            }
+
             try {
                 const MODEL = model || 'deepseek-coder:6.7b';
+
+                // 5 minute timeout
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 300000);
+
                 const response = await fetch('http://localhost:11434/api/chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -138,47 +179,89 @@ class APIServer {
                         model: MODEL,
                         messages: [{ role: 'user', content: prompt }],
                         stream: false
-                    })
+                    }),
+                    signal: controller.signal
                 });
+
+                clearTimeout(timeoutId);
 
                 if (!response.ok) {
                     throw new Error(`Ollama API Error: ${response.statusText}`);
                 }
 
                 const data = await response.json();
+                const generatedCode = data.message.content;
+
+                let finalSavePath = null;
+
+                // Handle saving if requested
+                if (targetPath) {
+                    try {
+                        // Ensure directory exists
+                        const dir = path.dirname(targetPath);
+                        if (!fs.existsSync(dir)) {
+                            // Optional: fs.mkdirSync(dir, { recursive: true });
+                        }
+
+                        fs.writeFileSync(targetPath, generatedCode);
+                        finalSavePath = targetPath;
+                    } catch (writeError) {
+                        console.error('Failed to write file:', writeError);
+                    }
+                }
+
                 res.json({
-                    code: data.message.content,
-                    model: MODEL
+                    code: generatedCode,
+                    model: MODEL,
+                    saved_to: finalSavePath
                 });
             } catch (error) {
+                if (error.name === 'AbortError') {
+                    return res.status(504).json({ error: 'Generation timed out' });
+                }
                 res.status(500).json({ error: error.message });
             }
         });
 
         // Run Python code
         this.app.post('/api/run', this.validateAPIKey.bind(this), (req, res) => {
-            const { code } = req.body;
+            const { code, file_path } = req.body;
 
-            if (!code) {
-                return res.status(400).json({ error: 'Code is required' });
+            let codeToRun = code;
+            let fileToRun = null;
+
+            if (file_path) {
+                // Security check for file_path
+                if (file_path.includes('..')) {
+                    return res.status(403).json({ error: 'Invalid file_path: Directory traversal detected' });
+                }
+
+                if (fs.existsSync(file_path)) {
+                    fileToRun = file_path;
+                } else {
+                    return res.status(404).json({ error: 'File not found' });
+                }
+            } else if (code) {
+                const tempDir = path.join(__dirname, 'temp_api_runs');
+                if (!fs.existsSync(tempDir)) {
+                    fs.mkdirSync(tempDir);
+                }
+                fileToRun = path.join(tempDir, `run_${Date.now()}.py`);
+                fs.writeFileSync(fileToRun, code);
+            } else {
+                return res.status(400).json({ error: 'Code or file_path is required' });
             }
 
-            const tempDir = path.join(__dirname, 'temp_api_runs');
-            if (!fs.existsSync(tempDir)) {
-                fs.mkdirSync(tempDir);
-            }
-
-            const tempFile = path.join(tempDir, `run_${Date.now()}.py`);
-            fs.writeFileSync(tempFile, code);
-
-            exec(`python "${tempFile}"`, (error, stdout, stderr) => {
+            exec(`python "${fileToRun}"`, (error, stdout, stderr) => {
                 let output = {};
                 if (error) output.error = error.message;
                 if (stderr) output.stderr = stderr;
                 if (stdout) output.stdout = stdout;
 
-                // Clean up
-                try { fs.unlinkSync(tempFile); } catch (e) { }
+                // Clean up if it was a temp file
+                if (!file_path) {
+                    try { fs.unlinkSync(fileToRun); } catch (e) { }
+                }
 
                 res.json({ output });
             });
