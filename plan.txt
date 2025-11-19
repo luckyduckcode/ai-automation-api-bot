@@ -1,0 +1,60 @@
+# Project Plan: AI Automation API Bot (Vibe Coding IDE)
+
+## Goal
+Create a fully automated, local-first IDE designed for "vibe coding" Python automations. The system will use local AI models (via Ollama) to generate, test, and deploy scripts from natural language prompts.
+
+## Core Architecture
+- **Backend**: Continue.dev framework (Headless/API mode) or similar local AI orchestrator.
+- **AI Engine**: Ollama (running local models like Qwen2.5-Coder).
+- **Frontend**: Minimalist "Notepad-style" GUI with a sidebar chat.
+- **Language**: Python (for automations) + [GUI Language TBD: JS/Electron or Python/PyQt].
+
+## Roadmap
+
+### Phase 1: Foundation & Core Setup
+1.  **Environment Setup**:
+    -   Install/Verify Ollama.
+    -   Pull necessary models (`deepseek-coder:6.7b` used for now, `qwen2.5-coder:32b` recommended).
+    -   Set up the project directory structure.
+2.  **Backend Prototype**: [x]
+    -   Initialize Continue (or alternative) configuration `config.json`.
+    -   Verify API access to local models.
+    -   Test basic "prompt to code" generation via CLI/API.
+
+### Phase 2: The "Notepad" GUI
+*Decision: Electron (JS)*
+**Reasoning**: Selected Electron to enable modern, rich aesthetics (glassmorphism, animations) and a premium user experience, which is more achievable with web technologies than PyQt.
+1.  **Basic UI Construction**: [x]
+    -   Initialize Electron project.
+    -   Create main window with text editor area (CodeMirror or similar).
+    -   Create sidebar for AI chat interface.
+2.  **Integration**: [x]
+    -   Connect chat input to the AI backend. [x]
+    -   Display AI responses in the chat. [x]
+    -   Implement "Apply to Editor" functionality (insert code from chat to notepad). [x]
+
+### Phase 3: Automation & "Vibe" Features
+1.  **Context Providers**: [x]
+    -   Implement custom context provider to read local automation templates. [x]
+    -   Index `luckyduckcode/telegram-ollama-chatbot` for context if needed.
+2.  **Custom Commands**: [x]
+    -   Implement `/vibe` or similar command to trigger the "Prompt -> Code -> Test" loop. [x]
+    -   Implement `/deploy` to save and schedule the script. [x]
+3.  **Settings Interface**: [x]
+    -   Build GUI for changing Ollama models, context window size, and other settings. [x]
+    -   **New Feature**: Hardware Detection & Model Suggestion. [x]
+        -   Add button to check hardware (GPU/RAM). [x]
+        -   Suggest models based on VRAM/System RAM. [x]
+
+### Phase 4: Refinement & Deployment
+1.  **Testing Loop**: [x]
+    -   Implement the auto-testing agent (run code in sandbox/docker). [x] (Implemented basic local execution)
+2.  **Packaging**: [x]
+    -   Package the application (exe/dmg) for easy installation. [x] (Built in `out/make`)
+3.  **Documentation**: [x]
+    -   Write usage guide. [x]
+
+## Status: Completed
+The application has been built, packaged, and is ready for use.
+- **Executable**: Located in `app/out/make/squirrel.windows/x64/app-1.0.0 Setup.exe`
+- **Source**: Located in `app/`

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoVibe - AI Automation IDE</title>
+    <link rel="stylesheet" href="node_modules/codemirror/lib/codemirror.css">
+    <link rel="stylesheet" href="node_modules/codemirror/theme/dracula.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>⚡ AutoVibe</h1>
+                <span class="version">v1.0</span>
+            </div>
+            <div class="chat-history" id="chat-history">
+                <div class="message ai">
+                    <div class="message-content">
+                        <strong>Welcome to AutoVibe!</strong>
+                        <p>Your AI-powered automation assistant. Create Python scripts with natural language:</p>
+                        <ul>
+                            <li><code>💾 Save</code> - Save your automation</li>
+                            <li><code>▶ Run</code> - Execute instantly</li>
+                            <li><code>@templates</code> - Use templates</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div id="loading-indicator" class="loading-indicator">
+                <div class="spinner"></div>
+                <span>AI is thinking...</span>
+            </div>
+            <div class="chat-input-area">
+                <textarea id="chat-input" placeholder="Describe your automation..."></textarea>
+                <button id="send-btn"><span>Send</span><span class="kbd">Enter</span></button>
+            </div>
+        </div>
+        <div class="editor-pane">
+            <div class="toolbar">
+                <div class="toolbar-section">
+                    <span class="toolbar-label">File:</span>
+                    <span class="file-info" id="file-info">Untitled</span>
+                </div>
+                <div class="toolbar-section actions">
+                    <button id="select-folder-btn" class="btn-icon" title="Select Folder">📂</button>
+                    <div class="divider"></div>
+                    <button id="save-btn" class="btn-primary" title="Save File">💾 Save</button>
+                    <button id="run-btn" class="btn-success" title="Run Script">▶ Run</button>
+                    <div class="divider"></div>
+                    <button id="settings-btn" class="btn-icon" title="Settings">⚙️</button>
+                </div>
+            </div>
+            <textarea id="code-editor"></textarea>
+            <div class="status-bar">
+                <div class="status-section">
+                    <span class="status-item"><span class="status-label">Model:</span><span
+                            id="status-model">deepseek-coder:6.7b</span></span>
+                    <span class="status-item"><span class="status-label">API:</span><span id="status-api"
+                            class="status-active">● Running</span></span>
+                </div>
+                <div class="status-section">
+                    <span class="status-item"><span id="status-info">Ready</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚙️ Settings</h2>
+                <span class="close-modal">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="settings-section">
+                    <h3>🤖 AI Model</h3>
+                    <div class="setting-group">
+                        <label for="model-select">Ollama Model</label>
+                        <div class="input-group">
+                            <select id="model-select">
+                                <option value="" disabled selected>Loading models...</option>
+                            </select>
+                            <button id="refresh-models-btn" class="btn-icon" title="Refresh">🔄</button>
+                        </div>
+                    </div>
+                    <div class="setting-group">
+                        <label>Download New Model</label>
+                        <div class="input-group">
+                            <input type="text" id="pull-model-input" placeholder="e.g. llama3, mistral">
+                            <button id="pull-model-btn" class="btn-secondary">Download</button>
+                        </div>
+                        <div id="pull-status" class="status-message"></div>
+                    </div>
+                    <button id="check-hardware-btn" class="btn-secondary btn-full">🔍 Check Hardware & Suggest
+                        Models</button>
+                    <div id="hardware-suggestions" class="info-box"></div>
+                </div>
+                <div class="settings-section">
+                    <h3>🌐 API Server</h3>
+                    <div class="api-info-box">
+                        <div class="api-info-row">
+                            <span class="label">Status:</span>
+                            <span id="api-server-status" class="status-active">● Running</span>
+                        </div>
+                        <div class="api-info-row">
+                            <span class="label">URL:</span>
+                            <code id="api-server-url">http://localhost:3000</code>
+                        </div>
+                        <div class="api-info-row">
+                            <span class="label">API Key:</span>
+                            <div class="key-display">
+                                <code id="api-key-display">Loading...</code>
+                                <button id="copy-api-key-btn" class="btn-icon" title="Copy">📋</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button id="generate-new-key-btn" class="btn-secondary btn-full">🔑 Generate New API Key</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="save-settings-btn" class="btn-secondary">Save Settings</button>
+                <button id="start-coding-btn" class="btn-success">Start Coding 🚀</button>
+            </div>
+        </div>
+    </div>
+    <script src="node_modules/codemirror/lib/codemirror.js"></script>
+    <script src="node_modules/codemirror/mode/python/python.js"></script>
+    <script src="node_modules/codemirror/addon/edit/closebrackets.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="renderer.js"></script>
+</body>
+
+</html>
