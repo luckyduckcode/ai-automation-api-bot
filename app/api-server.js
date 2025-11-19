@@ -6,7 +6,7 @@ const path = require('path');
 const { exec } = require('child_process');
 
 class APIServer {
-    constructor(mainWindow) {
+    constructor(mainWindow = null) {
         this.app = express();
         this.mainWindow = mainWindow;
         this.port = 3000;
@@ -303,6 +303,9 @@ class APIServer {
 
         // Editor content (for IDE integration)
         this.app.get('/api/editor', this.validateAPIKey.bind(this), (req, res) => {
+            if (!this.mainWindow) {
+                return res.status(404).json({ error: 'Editor not available in server mode' });
+            }
             // Send request to renderer to get editor content
             this.mainWindow.webContents.send('api-get-editor');
 
@@ -313,6 +316,9 @@ class APIServer {
         });
 
         this.app.post('/api/editor', this.validateAPIKey.bind(this), (req, res) => {
+            if (!this.mainWindow) {
+                return res.status(404).json({ error: 'Editor not available in server mode' });
+            }
             const { content } = req.body;
             this.mainWindow.webContents.send('api-set-editor', content);
             res.json({ message: 'Editor content updated' });
@@ -349,6 +355,15 @@ class APIServer {
             requestCount: this.requestLog.length
         };
     }
+}
+
+if (require.main === module) {
+    const server = new APIServer();
+    server.start().then(port => {
+        console.log(`API Server started on port ${port}`);
+    }).catch(err => {
+        console.error('Failed to start server:', err);
+    });
 }
 
 module.exports = APIServer;
